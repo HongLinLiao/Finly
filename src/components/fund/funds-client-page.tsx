@@ -9,6 +9,7 @@ import { FundHeader } from "@/components/fund/fund-header";
 import { FundPositionCard } from "@/components/fund/fund-position-card";
 import { FundSummaryStrip } from "@/components/fund/fund-summary-strip";
 import { Button } from "@/components/ui/button";
+import { getFundTransactionCostAmount } from "@/lib/fund-transaction-money";
 import { addMoney, divideMoney, multiplyMoney, subtractMoney } from "@/lib/money";
 
 import type { FundPosition } from "@/components/fund/fund-list-data";
@@ -22,7 +23,11 @@ interface FundsClientPageProps {
   transactions: FundTransaction[];
 }
 
-function buildFundPositions(transactions: FundTransaction[], funds: TaiwanFundOption[]) {
+function buildFundPositions(
+  accounts: BrokerageAccountWithCashAccounts[],
+  transactions: FundTransaction[],
+  funds: TaiwanFundOption[]
+) {
   const fundMap = new Map(funds.map(fund => [fund.fundCode, fund]));
   const positionMap = new Map<
     string,
@@ -68,7 +73,10 @@ function buildFundPositions(transactions: FundTransaction[], funds: TaiwanFundOp
           : 0;
     } else {
       existing.quantity = addMoney(existing.quantity, transaction.quantity);
-      existing.costAmount = addMoney(existing.costAmount, transaction.net_amount);
+      existing.costAmount = addMoney(
+        existing.costAmount,
+        getFundTransactionCostAmount(accounts, transaction)
+      );
     }
 
     existing.dividendMode = transaction.dividend_mode ?? existing.dividendMode;
@@ -107,7 +115,10 @@ function buildFundPositions(transactions: FundTransaction[], funds: TaiwanFundOp
 export function FundsClientPage({ accounts, funds, transactions }: FundsClientPageProps) {
   const [openedRows, setOpenedRows] = useState<Record<string, boolean>>({});
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const positions = useMemo(() => buildFundPositions(transactions, funds), [funds, transactions]);
+  const positions = useMemo(
+    () => buildFundPositions(accounts, transactions, funds),
+    [accounts, funds, transactions]
+  );
   const activePositions = useMemo(
     () => positions.filter(position => position.quantity > 0),
     [positions]

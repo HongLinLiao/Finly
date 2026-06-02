@@ -10,6 +10,7 @@ import Page from "@/components/util/Page";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { toTwdValue } from "@/lib/currency-conversion";
 import { getExchangeRatesToTwd } from "@/lib/exchange-rates";
+import { getFundTransactionCostAmount } from "@/lib/fund-transaction-money";
 import { addMoney, divideMoney, multiplyMoney, subtractMoney } from "@/lib/money";
 import { getStockPriceKey } from "@/lib/stock-price";
 import { fetchYahooStockQuotes } from "@/lib/yahoo-finance";
@@ -226,7 +227,10 @@ function buildFundValues(
             : 0;
       } else {
         existing.quantity = addMoney(existing.quantity, transaction.quantity);
-        existing.cost = addMoney(existing.cost, transaction.net_amount);
+        existing.cost = addMoney(
+          existing.cost,
+          getFundTransactionCostAmount(accounts, transaction)
+        );
       }
 
       existing.currency = transaction.currency;
