@@ -9,6 +9,8 @@ import { FundHeader } from "@/components/fund/fund-header";
 import { FundPositionCard } from "@/components/fund/fund-position-card";
 import { FundSummaryStrip } from "@/components/fund/fund-summary-strip";
 import { Button } from "@/components/ui/button";
+import { toTwdValue } from "@/lib/currency-conversion";
+import { getFundTransactionCostAmount } from "@/lib/fund-transaction-money";
 import { addMoney, divideMoney, multiplyMoney, subtractMoney } from "@/lib/money";
 
 import type { FundPosition } from "@/components/fund/fund-list-data";
@@ -19,10 +21,15 @@ import type { FundTransaction } from "@/types";
 interface FundsClientPageProps {
   accounts: BrokerageAccountWithCashAccounts[];
   funds: TaiwanFundOption[];
+  ratesToTwd: Record<string, number>;
   transactions: FundTransaction[];
 }
 
-function buildFundPositions(transactions: FundTransaction[], funds: TaiwanFundOption[]) {
+function buildFundPositions(
+  accounts: BrokerageAccountWithCashAccounts[],
+  transactions: FundTransaction[],
+  funds: TaiwanFundOption[]
+) {
   const fundMap = new Map(funds.map(fund => [fund.fundCode, fund]));
   const positionMap = new Map<
     string,
@@ -68,7 +75,10 @@ function buildFundPositions(transactions: FundTransaction[], funds: TaiwanFundOp
           : 0;
     } else {
       existing.quantity = addMoney(existing.quantity, transaction.quantity);
-      existing.costAmount = addMoney(existing.costAmount, transaction.net_amount);
+      existing.costAmount = addMoney(
+        existing.costAmount,
+        getFundTransactionCostAmount(accounts, transaction)
+      );
     }
 
     existing.dividendMode = transaction.dividend_mode ?? existing.dividendMode;
@@ -104,10 +114,18 @@ function buildFundPositions(transactions: FundTransaction[], funds: TaiwanFundOp
     .sort((a, b) => b.marketValue - a.marketValue || a.name.localeCompare(b.name));
 }
 
-export function FundsClientPage({ accounts, funds, transactions }: FundsClientPageProps) {
+export function FundsClientPage({
+  accounts,
+  funds,
+  ratesToTwd,
+  transactions,
+}: FundsClientPageProps) {
   const [openedRows, setOpenedRows] = useState<Record<string, boolean>>({});
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const positions = useMemo(() => buildFundPositions(transactions, funds), [funds, transactions]);
+  const positions = useMemo(
+    () => buildFundPositions(accounts, transactions, funds),
+    [accounts, funds, transactions]
+  );
   const activePositions = useMemo(
     () => positions.filter(position => position.quantity > 0),
     [positions]
@@ -131,8 +149,14 @@ export function FundsClientPage({ accounts, funds, transactions }: FundsClientPa
   const summary = useMemo(() => {
     const totals = activePositions.reduce(
       (acc, item) => ({
-        marketValue: addMoney(acc.marketValue, item.marketValue),
-        costAmount: addMoney(acc.costAmount, item.costAmount),
+        marketValue: addMoney(
+          acc.marketValue,
+          toTwdValue(item.marketValue, item.currency, ratesToTwd)
+        ),
+        costAmount: addMoney(
+          acc.costAmount,
+          toTwdValue(item.costAmount, item.currency, ratesToTwd)
+        ),
       }),
       { marketValue: 0, costAmount: 0 }
     );
@@ -143,7 +167,7 @@ export function FundsClientPage({ accounts, funds, transactions }: FundsClientPa
       totals.costAmount > 0 ? multiplyMoney(divideMoney(unrealizedPnl, totals.costAmount), 100) : 0;
 
     return { count, marketValue: totals.marketValue, unrealizedPnl, unrealizedReturnRate };
-  }, [activePositions]);
+  }, [activePositions, ratesToTwd]);
 
   return (
     <section className="space-y-5">

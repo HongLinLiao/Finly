@@ -163,6 +163,28 @@ function EditFundTransactionForm({
       <div className="grid min-w-0 gap-x-4 gap-y-4 sm:grid-cols-2">
         <label className="space-y-2 text-sm sm:col-span-2">
           <span className="text-muted-foreground dark:text-zinc-100">
+            資金戶
+            <RequiredMark />
+          </span>
+          <Select value={selectedCashAccountId} onValueChange={setSelectedCashAccountId} required>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="選擇資金戶" />
+            </SelectTrigger>
+            <SelectContent>
+              {cashAccountOptions.map(account => (
+                <SelectItem key={account.id} value={account.id}>
+                  <span className="min-w-0 truncate font-medium">{account.cashAccountName}</span>
+                  <span className="min-w-0 truncate text-muted-foreground">
+                    {account.brokerageName} · {account.currency}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+
+        <label className="space-y-2 text-sm sm:col-span-2">
+          <span className="text-muted-foreground dark:text-zinc-100">
             基金
             <RequiredMark />
           </span>
@@ -236,24 +258,21 @@ function EditFundTransactionForm({
           </Popover>
         </label>
 
-        <label className="space-y-2 text-sm sm:col-span-2">
-          <span className="text-muted-foreground dark:text-zinc-100">
-            資金戶
-            <RequiredMark />
-          </span>
-          <Select value={selectedCashAccountId} onValueChange={setSelectedCashAccountId} required>
+        <label className="space-y-2 text-sm">
+          <span className="text-muted-foreground dark:text-zinc-100">交易類型</span>
+          <Select
+            name="transactionType"
+            value={transactionType}
+            onValueChange={value => setTransactionType(value as FundTransactionType)}
+          >
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="選擇資金戶" />
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {cashAccountOptions.map(account => (
-                <SelectItem key={account.id} value={account.id}>
-                  <span className="min-w-0 truncate font-medium">{account.cashAccountName}</span>
-                  <span className="min-w-0 truncate text-muted-foreground">
-                    {account.brokerageName} · {account.currency}
-                  </span>
-                </SelectItem>
-              ))}
+              <SelectItem value="subscribe">申購</SelectItem>
+              <SelectItem value="redeem">贖回</SelectItem>
+              <SelectItem value="switch-in">轉入</SelectItem>
+              <SelectItem value="switch-out">轉出</SelectItem>
             </SelectContent>
           </Select>
         </label>
@@ -281,25 +300,6 @@ function EditFundTransactionForm({
               toNavDateInputValue(selectedFund?.latestNavDate ?? "")
             }
           />
-        </label>
-
-        <label className="space-y-2 text-sm">
-          <span className="text-muted-foreground dark:text-zinc-100">交易類型</span>
-          <Select
-            name="transactionType"
-            value={transactionType}
-            onValueChange={value => setTransactionType(value as FundTransactionType)}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="subscribe">申購</SelectItem>
-              <SelectItem value="redeem">贖回</SelectItem>
-              <SelectItem value="switch-in">轉入</SelectItem>
-              <SelectItem value="switch-out">轉出</SelectItem>
-            </SelectContent>
-          </Select>
         </label>
 
         <label className="space-y-2 text-sm">
@@ -377,6 +377,28 @@ function EditFundTransactionForm({
         </label>
 
         <label className="space-y-2 text-sm">
+          <span className="text-muted-foreground dark:text-zinc-100">手續費</span>
+          <Input
+            name="fee"
+            type="number"
+            min="0"
+            step="0.01"
+            defaultValue={transaction.fee ?? ""}
+          />
+        </label>
+
+        <label className="space-y-2 text-sm">
+          <span className="text-muted-foreground dark:text-zinc-100">稅額</span>
+          <Input
+            name="tax"
+            type="number"
+            min="0"
+            step="0.01"
+            defaultValue={transaction.tax ?? ""}
+          />
+        </label>
+
+        <label className="space-y-2 text-sm">
           <span className="text-muted-foreground dark:text-zinc-100">
             交易淨額（{selectedFund?.currency ?? transaction.currency}）
           </span>
@@ -406,28 +428,6 @@ function EditFundTransactionForm({
                 ? `${selectedCashAccount.currency} 金額；同幣別不填會沿用交易淨額`
                 : "選擇資金戶後顯示幣別"
             }
-          />
-        </label>
-
-        <label className="space-y-2 text-sm">
-          <span className="text-muted-foreground dark:text-zinc-100">手續費</span>
-          <Input
-            name="fee"
-            type="number"
-            min="0"
-            step="0.01"
-            defaultValue={transaction.fee ?? ""}
-          />
-        </label>
-
-        <label className="space-y-2 text-sm">
-          <span className="text-muted-foreground dark:text-zinc-100">稅額</span>
-          <Input
-            name="tax"
-            type="number"
-            min="0"
-            step="0.01"
-            defaultValue={transaction.tax ?? ""}
           />
         </label>
       </div>
