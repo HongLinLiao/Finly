@@ -5,6 +5,7 @@ import { FundsClientPage } from "@/components/fund/funds-client-page";
 import { HoldingPageSkeleton } from "@/components/loading/page-skeletons";
 import Page from "@/components/util/Page";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { getExchangeRatesToTwd } from "@/lib/exchange-rates";
 import getBrokerageAccounts from "@/services/brokerage/getBrokerageAccounts";
 import getFundTransactions from "@/services/fund/getFundTransactions";
 import getTaiwanFunds from "@/services/fund/getTaiwanFunds";
@@ -23,8 +24,19 @@ const FundsPageContent = async () => {
     getTaiwanFunds(),
     getFundTransactions(user.uid),
   ]);
+  const ratesToTwd = await getExchangeRatesToTwd([
+    ...transactions.map(transaction => transaction.currency),
+    ...funds.map(fund => fund.currency),
+  ]);
 
-  return <FundsClientPage accounts={accounts} funds={funds} transactions={transactions} />;
+  return (
+    <FundsClientPage
+      accounts={accounts}
+      funds={funds}
+      ratesToTwd={ratesToTwd}
+      transactions={transactions}
+    />
+  );
 };
 
 const FundsPage = () => (

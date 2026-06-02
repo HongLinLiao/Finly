@@ -2,6 +2,7 @@ import type { FundTransaction } from "@/types";
 
 type CashAccountLike = {
   id: string;
+  account_name?: string | null;
   currency: string;
 };
 
@@ -41,9 +42,7 @@ export function getFundTransactionDisplayMoney(
 ) {
   const cashAccount = getFundTransactionCashAccount(accounts, transaction);
   const hasCashSettlementAmount = transaction.cash_settlement_amount != null;
-  const amount = hasCashSettlementAmount
-    ? transaction.cash_settlement_amount
-    : transaction.net_amount;
+  const amount = transaction.cash_settlement_amount ?? transaction.net_amount;
   const currency = hasCashSettlementAmount ? cashAccount?.currency : transaction.currency;
 
   return {

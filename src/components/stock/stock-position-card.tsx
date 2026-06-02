@@ -35,6 +35,10 @@ import { Separator } from "@/components/ui/separator";
 import { formatPercent, formatPrice } from "@/lib/format";
 import { divideMoney } from "@/lib/money";
 import {
+  getStockTransactionCashAccount,
+  getStockTransactionDisplayMoney,
+} from "@/lib/stock-transaction-money";
+import {
   deleteStockTransaction,
   type DeleteStockTransactionState,
 } from "@/services/stock/deleteStockTransaction";
@@ -195,9 +199,7 @@ function getAccountLabel(
   transaction: StockTransaction
 ) {
   const account = accounts.find(item => item.id === transaction.account_id);
-  const cashAccount = account?.securities_cash_accounts.find(
-    item => item.id === transaction.cash_account_id
-  );
+  const cashAccount = getStockTransactionCashAccount(accounts, transaction);
 
   if (!account) return "未知證券戶";
 
@@ -217,7 +219,8 @@ function StockTransactionRow({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const isSell = transaction.side === "sell";
   const Icon = isSell ? TrendingDown : TrendingUp;
-  const signedAmount = isSell ? transaction.net_amount : -transaction.net_amount;
+  const displayMoney = getStockTransactionDisplayMoney(accounts, transaction);
+  const signedAmount = isSell ? displayMoney.amount : -displayMoney.amount;
 
   return (
     <>
@@ -256,7 +259,7 @@ function StockTransactionRow({
 
         <div className="flex shrink-0 items-start gap-1">
           <p className="pt-1 text-right font-semibold text-foreground dark:text-zinc-50">
-            {formatCurrency(signedAmount, transaction.currency)}
+            {formatCurrency(signedAmount, displayMoney.currency)}
           </p>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

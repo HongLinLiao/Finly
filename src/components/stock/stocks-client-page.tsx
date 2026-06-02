@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { toTwdValue } from "@/lib/currency-conversion";
 import { addMoney, divideMoney, multiplyMoney, subtractMoney } from "@/lib/money";
 import { getStockPriceKey } from "@/lib/stock-price";
+import { getStockTransactionCostAmount } from "@/lib/stock-transaction-money";
 
 import type { StockPosition } from "@/components/stock/stock-list-data";
 import type { StockPriceQuote } from "@/lib/stock-price";
@@ -25,7 +26,11 @@ interface StocksClientPageProps {
   ratesToTwd: Record<string, number>;
 }
 
-function buildStockPositions(transactions: StockTransaction[], quotes: StockPriceQuote[]) {
+function buildStockPositions(
+  accounts: BrokerageAccountWithCashAccounts[],
+  transactions: StockTransaction[],
+  quotes: StockPriceQuote[]
+) {
   const quoteMap = new Map(quotes.map(quote => [quote.key, quote]));
   const positionMap = new Map<
     string,
@@ -72,7 +77,10 @@ function buildStockPositions(transactions: StockTransaction[], quotes: StockPric
           : 0;
     } else {
       existing.quantity = addMoney(existing.quantity, transaction.quantity);
-      existing.costAmount = addMoney(existing.costAmount, transaction.net_amount);
+      existing.costAmount = addMoney(
+        existing.costAmount,
+        getStockTransactionCostAmount(accounts, transaction)
+      );
     }
 
     positionMap.set(key, existing);
@@ -113,8 +121,8 @@ export function StocksClientPage({
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
   const positions = useMemo(
-    () => buildStockPositions(transactions, quotes),
-    [quotes, transactions]
+    () => buildStockPositions(accounts, transactions, quotes),
+    [accounts, quotes, transactions]
   );
   const activePositions = useMemo(
     () => positions.filter(position => position.quantity > 0),

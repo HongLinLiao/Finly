@@ -72,6 +72,8 @@ import {
   type UpdateCashAccountMovementState,
 } from "@/services/cash-account/updateCashAccountMovement";
 
+import { Separator } from "../ui/separator";
+
 import type { TaiwanFundOption } from "@/lib/cnyes-fund";
 import type { BrokerageAccountWithCashAccounts } from "@/services/brokerage/getBrokerageAccounts";
 import type {
@@ -929,6 +931,8 @@ function MovementDialog({
               {state.message}
             </p>
           ) : null}
+
+          <Separator className="mt-10 mb-5" />
 
           <DialogFooter>
             <Button
